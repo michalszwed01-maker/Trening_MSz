@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
+  <title>Trening 20 min (offline – jeden plik)</title>
+  <style>
+    :root{--bg:#0f0f12;--card:#17171c;--text:#f3f3f5;--muted:#b7b7c2;--accent:#4dd4ff;--danger:#ff5b5b;--ok:#4dff9a;}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial;background:var(--bg);color:var(--text)}
+    header{padding:16px 16px 10px;position:sticky;top:0;background:linear-gradient(#0f0f12 70%,rgba(15,15,18,0));backdrop-filter:blur(8px);z-index:10}
+    h1{margin:0 0 6px;font-size:18px}
+    .sub{color:var(--muted);font-size:13px;line-height:1.35}
+    main{padding:12px 16px 140px;display:grid;gap:12px}
+    .card{background:var(--card);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:14px}
+    .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .pill{font-size:12px;color:var(--muted);border:1px solid rgba(255,255,255,.12);padding:6px 10px;border-radius:999px}
+    .btn{appearance:none;border:0;background:var(--accent);color:#001018;padding:10px 12px;border-radius:12px;font-weight:800}
+    .btn.secondary{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,.14)}
+    .btn.danger{background:transparent;color:var(--danger);border:1px solid rgba(255,91,91,.35)}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .muted{color:var(--muted)}
+    .title{font-size:16px;margin:0 0 10px}
+    ol{margin:8px 0 0 18px;padding:0}
+    li{margin:6px 0}
+    .timer{font-variant-numeric:tabular-nums;font-size:30px;font-weight:900;letter-spacing:.5px}
+    footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+      background:rgba(15,15,18,.92);border-top:1px solid rgba(255,255,255,.08);backdrop-filter:blur(12px)}
+    select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:transparent;color:var(--text)}
+    option{color:#000}
+    .tog{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .tog label{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px}
+    input[type="checkbox"]{width:18px;height:18px}
+    .small{font-size:12px}
+    .kpi{display:flex;gap:12px;flex-wrap:wrap}
+    .kpi .pill{border-color:rgba(77,212,255,.25)}
+    .exbtn{margin-left:8px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:transparent;color:var(--muted);font-size:12px}
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:50}
+    .sheet{width:min(720px,100%);background:var(--card);border:1px solid rgba(255,255,255,.08);
+      border-radius:16px 16px 0 0;padding:14px 14px 18px}
+    .sheet h3{margin:0 0 8px;font-size:16px}
+    .sheet p{margin:0 0 10px;line-height:1.35}
+    .sheet .row{justify-content:flex-end}
+    .sep{height:1px;background:rgba(255,255,255,.08);margin:10px 0}
+    .checks{display:grid;gap:8px}
+    .day{display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:10px 12px}
+    .day b{font-size:13px}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Trening 20 min – jeden plik</h1>
+  <div class="sub">Działa jako strona offline (bez instalacji PWA). Postępy zapisują się na urządzeniu.</div>
+</header>
+
+<main>
+  <div class="card">
+    <div class="row">
+      <div class="kpi">
+        <div class="pill" id="weekPill">Tydzień: 1</div>
+        <div class="pill" id="streakPill">Seria: 0</div>
+        <div class="pill" id="donePill">Wykonane: 0</div>
+      </div>
+      <div class="grid2" style="min-width:240px;">
+        <button class="btn secondary" id="weekMinus">− tydzień</button>
+        <button class="btn secondary" id="weekPlus">+ tydzień</button>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="row">
+      <button class="btn secondary" id="openLog">Dziennik tygodnia</button>
+      <button class="btn danger" id="clearLog">Wyczyść postępy</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="title">Wybierz trening</h2>
+    <select id="workoutSelect"></select>
+    <p class="small muted" id="workoutMeta" style="margin:8px 0 0;"></p>
+    <div class="sep"></div>
+    <div class="tog">
+      <label><input type="checkbox" id="beep" checked> Dźwięk</label>
+      <label><input type="checkbox" id="vibe" checked> Wibracja</label>
+      <label><input type="checkbox" id="voice"> Komunikaty (beta)</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="title">Timer interwałów</h2>
+    <div class="row">
+      <div>
+        <div class="timer" id="timer">00:00</div>
+        <div class="muted" id="phase">Gotowy</div>
+      </div>
+      <div class="grid2" style="min-width:240px;">
+        <button class="btn" id="start">Start</button>
+        <button class="btn secondary" id="reset">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="title">Rozgrzewka (3 min)</h2>
+    <ol>
+      <li>Marsz w miejscu + krążenia barków i bioder</li>
+      <li>10 wolnych przysiadów</li>
+      <li>20–30 s lekkich pajacyków lub marszu</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2 class="title">Ćwiczenia</h2>
+    <ol id="exerciseList"></ol>
+    <p class="small muted" style="margin:10px 0 0;">Kliknij „i” przy ćwiczeniu, aby zobaczyć opis techniki.</p>
+  </div>
+
+  <div class="card">
+    <h2 class="title">Schłodzenie (3 min)</h2>
+    <ol>
+      <li>Spokojny marsz + oddech</li>
+      <li>Rozciąganie nóg, pośladków, klatki piersiowej</li>
+      <li>Delikatne rozluźnienie pleców</li>
+    </ol>
+  </div>
+</main>
+
+<footer>
+  <div class="small muted" id="hint">Otwórz ten plik w Safari: Pliki → stuknij plik → Udostępnij → Safari.</div>
+</footer>
+
+<div class="modal" id="modal">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h3 id="mTitle">Ćwiczenie</h3>
+    <p id="mBody" class="muted"></p>
+    <div class="sep"></div>
+    <div class="row"><button class="btn secondary" id="mClose">Zamknij</button></div>
+  </div>
+</div>
+
+<div class="modal" id="logModal">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h3>Dziennik tygodnia</h3>
+    <p class="muted small" id="logSub"></p>
+    <div class="sep"></div>
+    <div class="checks" id="logList"></div>
+    <div class="sep"></div>
+    <div class="row"><button class="btn secondary" id="logClose">Zamknij</button></div>
+  </div>
+</div>
+
+<script>
+  const EXPLAIN = {
+    "Przysiady":"Stopy na szerokość bioder. Schodź biodrami w dół (jak na krzesło), kolana nad stopami. Plecy proste, brzuch napięty.",
+    "Pompki":"Dłonie pod barkami, ciało w linii. Schodź kontrolowanie, łokcie ~45°. Łatwiej: na kolanach.",
+    "Wykroki naprzemienne":"Stabilny tułów. Kolano z przodu nad stopą. Zmieniaj nogi spokojnie.",
+    "Wykroki w tył":"Krok w tył bywa łagodniejszy dla kolan. Z przodu kontroluj kąt ~90°.",
+    "Mountain climbers":"Pozycja deski. Przyciągaj kolana pod klatkę w kontrolowanym tempie.",
+    "Plank":"Łokcie pod barkami, brzuch napięty, biodra nie opadają.",
+    "Pajacyki":"Ląduj miękko. Jeśli stawy: wersja bez podskoku (krok w bok + ręce).",
+    "Marsz z wysokim unoszeniem kolan":"Unoszenie kolan do komfortu, brzuch napięty, ramiona pracują.",
+    "Russian twist":"Siad, kolana ugięte, stopy na podłodze. Plecy proste, lekko w tył. Skręt klatką prawo/lewo, wolno.",
+    "Przysiady półgłębokie":"Schodź płycej (komfort kolan), kolana nad stopami.",
+    "Deska bokiem L":"Łokieć pod barkiem, biodra uniesione. Łatwiej: dolne kolano na podłodze.",
+    "Deska bokiem P":"Jak wyżej.",
+    "Ciosy bokserskie":"Lekko ugięte kolana, brzuch napięty. Uderzaj prosto, bez mocnego skrętu lędźwi.",
+    "Przysiady + wspięcie na palce":"Po przysiadzie wyprost i wspięcie – płynnie.",
+    "Plank z unoszeniem nóg":"Unoś nogi nisko, bez bujania biodrami.",
+    "Skakanka „na sucho”":"Małe podskoki lub szybki marsz, jeśli stawy.",
+    "Przysiad + skręt tułowia":"Po wstaniu delikatny skręt tułowia, stabilne biodra.",
+    "Pompki (wolne tempo)":"3 sekundy w dół, krótka pauza, w górę dynamicznie.",
+    "Wykrok w tył + kolano w górę":"Krok w tył, powrót i uniesienie kolana. Kontrola równowagi.",
+    "Plank z dotykaniem barków":"W desce dotykaj barków naprzemiennie, biodra stabilne.",
+    "Martwy ciąg na jednej nodze (bez obciążenia)":"Skłon w biodrze, plecy proste, zakres mały.",
+    "Dead bug":"Lędźwie na podłodze. Naprzemiennie prostuj rękę i nogę.",
+    "Deska bokiem z rotacją":"Mała rotacja klatki w desce bokiem, bez bólu.",
+    "Glute bridge":"Wypchnij biodra, ściśnij pośladki, nie wyginaj lędźwi.",
+    "Bird dog":"Klęk podparty, wyprost przeciwnej ręki i nogi. Stabilne biodra.",
+    "Przysiad głęboki z pauzą":"Wejdź w głębokość bez bólu, pauza 1–2 s."
+  };
+
+  const workouts = {
+    A:{name:"A – całe ciało (tyg. 1–2)",work:40,rest:20,rounds:2,ex:["Przysiady","Pompki","Wykroki naprzemienne","Mountain climbers","Plank","Pajacyki"]},
+    B:{name:"B – cardio + brzuch (tyg. 1–2)",work:45,rest:15,rounds:2,ex:["Marsz z wysokim unoszeniem kolan","Russian twist","Przysiady półgłębokie","Deska bokiem L","Deska bokiem P","Ciosy bokserskie"]},
+    C:{name:"C – obwodowy (tyg. 3–4)",work:45,rest:15,rounds:2,ex:["Przysiady + wspięcie na palce","Pompki","Wykroki w tył","Plank z unoszeniem nóg","Skakanka „na sucho”","Mountain climbers"]},
+    D:{name:"D – interwał spokojny (tyg. 3–4)",work:30,rest:30,rounds:16,ex:["Pajacyki","Przysiady","Ciosy bokserskie","Marsz z wysokim unoszeniem kolan"]},
+    E:{name:"E – siła funkcjonalna (tyg. 5–8)",work:45,rest:15,rounds:3,ex:["Przysiad + skręt tułowia","Pompki (wolne tempo)","Wykrok w tył + kolano w górę","Plank z dotykaniem barków","Martwy ciąg na jednej nodze (bez obciążenia)"]},
+    F:{name:"F – cardio interwałowe (tyg. 5–8)",work:30,rest:30,rounds:16,ex:["Pajacyki","Marsz z wysokim unoszeniem kolan","Przysiady","Ciosy bokserskie","Mountain climbers"]},
+    G:{name:"G – core i mobilność (tyg. 5–8)",work:40,rest:20,rounds:3,ex:["Dead bug","Deska bokiem z rotacją","Glute bridge","Bird dog","Przysiad głęboki z pauzą"]}
+  };
+
+  const STORE_KEY="trening20.single.progress.v1";
+  function loadProg(){ try{return JSON.parse(localStorage.getItem(STORE_KEY)||"{}");}catch(e){return{};} }
+  function saveProg(p){ localStorage.setItem(STORE_KEY, JSON.stringify(p)); }
+  function weekKey(w){ return `w${w}`; }
+
+  let week=1;
+  const weekPill=document.getElementById('weekPill');
+  const streakPill=document.getElementById('streakPill');
+  const donePill=document.getElementById('donePill');
+  const sel=document.getElementById('workoutSelect');
+  const meta=document.getElementById('workoutMeta');
+  const list=document.getElementById('exerciseList');
+
+  function keysForWeek(w){ return w<=2?['A','B']:w<=4?['C','D']:['E','F','G']; }
+  function computeStats(p){
+    let done=0, streak=0;
+    Object.keys(p).forEach(wk=>{
+      const days=p[wk]||{};
+      done += Object.values(days).filter(Boolean).length;
+    });
+    const cur=p[weekKey(week)]||{};
+    for(let d=7; d>=1; d--){ if(cur[`d${d}`]) streak++; else break; }
+    return {done, streak};
+  }
+  function updateStats(){
+    const p=loadProg();
+    const s=computeStats(p);
+    streakPill.textContent=`Seria: ${s.streak}`;
+    donePill.textContent=`Wykonane: ${s.done}`;
+  }
+
+  function fillSelect(){
+    const keys=keysForWeek(week);
+    sel.innerHTML="";
+    keys.forEach(k=>{
+      const o=document.createElement('option');
+      o.value=k; o.textContent=workouts[k].name;
+      sel.appendChild(o);
+    });
+    renderWorkout(sel.value);
+  }
+
+  function renderWorkout(key){
+    const w=workouts[key];
+    meta.textContent=`${w.work}s praca / ${w.rest}s przerwa • rundy: ${w.rounds}`;
+    list.innerHTML="";
+    w.ex.forEach(ex=>{
+      const li=document.createElement('li');
+      li.textContent=ex;
+      const btn=document.createElement('button');
+      btn.className="exbtn"; btn.textContent="i";
+      btn.onclick=()=>openExercise(ex);
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+    resetTimer();
+  }
+
+  const modal=document.getElementById('modal');
+  const mTitle=document.getElementById('mTitle');
+  const mBody=document.getElementById('mBody');
+  document.getElementById('mClose').onclick=()=>modal.style.display="none";
+  modal.onclick=(e)=>{ if(e.target===modal) modal.style.display="none"; };
+  function openExercise(name){
+    mTitle.textContent=name;
+    mBody.textContent=EXPLAIN[name]||"Opis wkrótce.";
+    modal.style.display="flex";
+  }
+
+  const logModal=document.getElementById('logModal');
+  const logList=document.getElementById('logList');
+  const logSub=document.getElementById('logSub');
+  document.getElementById('logClose').onclick=()=>logModal.style.display="none";
+  logModal.onclick=(e)=>{ if(e.target===logModal) logModal.style.display="none"; };
+
+  function openLog(){
+    const p=loadProg(), wk=weekKey(week), days=p[wk]||{};
+    logSub.textContent=`Tydzień ${week} • zaznacz wykonane dni (cel: 4 treningi/tydz.)`;
+    logList.innerHTML="";
+    for(let d=1; d<=7; d++){
+      const row=document.createElement('div'); row.className="day";
+      const left=document.createElement('div');
+      left.innerHTML=`<b>Dzień ${d}</b> <span class="muted small">(${d===1?'trening':d===2?'wolne':d===3?'trening':d===4?'wolne':d===5?'trening':d===6?'wolne':d===7?'trening':'—'})</span>`;
+      const right=document.createElement('button');
+      const isDone=!!days[`d${d}`];
+      right.className="btn secondary";
+      right.textContent=isDone ? "Zrobione ✅" : "Odhacz";
+      if(isDone) right.style.borderColor="rgba(77,255,154,.35)";
+      right.onclick=()=>{
+        const p2=loadProg();
+        p2[wk]=p2[wk]||{};
+        p2[wk][`d${d}`]=!p2[wk][`d${d}`];
+        saveProg(p2);
+        openLog();
+        updateStats();
+      };
+      row.appendChild(left); row.appendChild(right);
+      logList.appendChild(row);
+    }
+    logModal.style.display="flex";
+  }
+
+  document.getElementById('openLog').onclick=openLog;
+  document.getElementById('clearLog').onclick=()=>{ localStorage.removeItem(STORE_KEY); updateStats(); alert("Wyczyszczono postępy."); };
+
+  const beepCb=document.getElementById('beep');
+  const vibeCb=document.getElementById('vibe');
+  const voiceCb=document.getElementById('voice');
+  function signal(type){
+    if(vibeCb.checked && navigator.vibrate){
+      navigator.vibrate(type==="end"?[120,60,120]:[60]);
+    }
+    if(beepCb.checked){
+      try{
+        const ctx=new (window.AudioContext||window.webkitAudioContext)();
+        const o=ctx.createOscillator();
+        const g=ctx.createGain();
+        o.type="sine"; o.frequency.value=(type==="end"?880:660);
+        g.gain.value=0.08; o.connect(g); g.connect(ctx.destination);
+        o.start(); setTimeout(()=>{o.stop(); ctx.close();}, type==="end"?220:120);
+      }catch(e){}
+    }
+    if(voiceCb.checked && 'speechSynthesis' in window){
+      const msg = type==="work"?"Praca":(type==="rest"?"Przerwa":"Koniec");
+      const u=new SpeechSynthesisUtterance(msg);
+      u.lang="pl-PL"; u.rate=1.05;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }
+  }
+
+  const timerEl=document.getElementById('timer');
+  const phaseEl=document.getElementById('phase');
+  let t=0, running=false, iv=null, inWork=true, seg=1, totalSeg=0, curKey=null;
+
+  function fmt(s){ const m=Math.floor(s/60).toString().padStart(2,'0'); const r=Math.floor(s%60).toString().padStart(2,'0'); return `${m}:${r}`; }
+  function stopTimer(){ running=false; if(iv) clearInterval(iv); iv=null; }
+  function resetTimer(){
+    curKey=sel.value; const w=workouts[curKey];
+    inWork=true; seg=1;
+    totalSeg=(curKey==="D"||curKey==="F")?w.rounds:(w.rounds*w.ex.length);
+    t=w.work;
+    timerEl.textContent=fmt(t);
+    phaseEl.textContent="Gotowy";
+    stopTimer();
+    document.getElementById('start').textContent="Start";
+  }
+  function startTimer(){
+    if(running) return;
+    running=true;
+    phaseEl.textContent=inWork?`Praca • odcinek ${seg}/${totalSeg}`:`Przerwa • odcinek ${seg}/${totalSeg}`;
+    iv=setInterval(()=>{
+      t--;
+      timerEl.textContent=fmt(Math.max(0,t));
+      if(t<=0){
+        const w=workouts[curKey];
+        if(inWork){ inWork=false; t=w.rest; signal("rest"); }
+        else { inWork=true; seg++; t=w.work; signal("work"); }
+        if(seg>totalSeg){
+          stopTimer();
+          phaseEl.textContent="Koniec ✅";
+          timerEl.textContent="00:00";
+          signal("end");
+          document.getElementById('start').textContent="Start";
+          return;
+        }
+        phaseEl.textContent=inWork?`Praca • odcinek ${seg}/${totalSeg}`:`Przerwa • odcinek ${seg}/${totalSeg}`;
+      }
+    },1000);
+  }
+
+  document.getElementById('start').onclick=()=>{
+    if(!running){ startTimer(); document.getElementById('start').textContent="Pauza"; }
+    else { stopTimer(); phaseEl.textContent="Pauza"; document.getElementById('start').textContent="Start"; }
+  };
+  document.getElementById('reset').onclick=resetTimer;
+
+  document.getElementById('weekMinus').onclick=()=>{ week=Math.max(1,week-1); weekPill.textContent=`Tydzień: ${week}`; fillSelect(); updateStats(); };
+  document.getElementById('weekPlus').onclick=()=>{ week=Math.min(8,week+1); weekPill.textContent=`Tydzień: ${week}`; fillSelect(); updateStats(); };
+  sel.onchange=()=>renderWorkout(sel.value);
+
+  weekPill.textContent=`Tydzień: ${week}`;
+  fillSelect();
+  updateStats();
+</script>
+</body>
+</html>
